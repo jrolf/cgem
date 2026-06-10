@@ -1,0 +1,67 @@
+{
+  "generated_at": "2026-06-10T20:25:00.226780+00:00",
+  "report_id": "baseline_v0.2.0",
+  "scenarios": {
+    "s01_linear_additive": {
+      "candidate": "additive_higher_lr",
+      "formula": "REVENUE = BASE_EFF + LIN_TRAFFIC_EFF + LIN_BASKET_EFF",
+      "test_r2": 0.6006503688804632,
+      "test_rmse": 51.75400765383269
+    },
+    "s02_multiplicative_segment": {
+      "candidate": "canonical_mult",
+      "formula": "TGT_Z = SEGMENT_EFF * LIN_DRIVER_EFF",
+      "test_r2": 0.7932064596201195,
+      "test_rmse": 12.78139507012754
+    },
+    "s03_ratio_efficiency": {
+      "candidate": "ratio_ols",
+      "formula": "UNITS_PRODUCED = NUM_EFF / DEN_EFF",
+      "test_r2": 0.570890764571353,
+      "test_rmse": 3.756536944121531
+    },
+    "s04_log_elasticity": {
+      "candidate": "exp_log_features",
+      "formula": "QTY_SOLD = exp(LIN_LOG_EFF) * NOISE_EFF",
+      "test_r2": 0.7279939961059785,
+      "test_rmse": 11368.909396202354
+    },
+    "s05_nested_sum_product": {
+      "candidate": "store_region_season_mult",
+      "formula": "SALES = STORE_EFF * REGION_EFF * SEASON_EFF",
+      "test_r2": 0.6937685017718997,
+      "test_rmse": 14.421211126744762
+    },
+    "s06_dual_categorical": {
+      "candidate": "dual_cat_mult",
+      "formula": "CONVERSIONS = CHANNEL_EFF * PRODUCT_EFF * DEMAND_EFF",
+      "test_r2": 0.7923176881044779,
+      "test_rmse": 9.769612442186187
+    },
+    "s07_treatment_engagement": {
+      "candidate": "treatment_engagement",
+      "formula": "RETENTION_SCORE = TREATMENT_EFF * ENGAGEMENT_EFF",
+      "test_r2": 0.6439269812022221,
+      "test_rmse": 1.918508360675338
+    },
+    "s08_quadratic_growth": {
+      "candidate": "linear_higher_epochs",
+      "formula": "ADOPTION = BASE_EFF + LIN_WEEK_EFF",
+      "test_r2": 0.8730358285474489,
+      "test_rmse": 8.880357666478732
+    },
+    "s09_supply_chain": {
+      "candidate": "triple_factor_energy",
+      "formula": "OUTPUT_MWH = WIND_EFF * TURBINE_EFF * GRID_EFF",
+      "test_r2": 0.8196821290392231,
+      "test_rmse": 36.09054715944458
+    },
+    "s10_marketing_attribution": {
+      "candidate": "attribution_compound",
+      "formula": "ROI = BASE_EFF * (1 + SPEND_EFF) * MARKET_EFF",
+      "test_r2": 0.5660634204333521,
+      "test_rmse": 0.7712741239726608
+    }
+  },
+  "thresholds_note": "Regressions: holdout R\u00b2 must not drop more than 0.05 vs baseline. Improvements above baseline are welcome."
+}

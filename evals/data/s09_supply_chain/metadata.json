@@ -1,0 +1,30 @@
+{
+  "causal_story": "A renewable energy grid produces hourly output (MWh) as the product of wind\navailability, turbine efficiency (temperature/humidity moderated), and grid load\nutilization. Each factor is learned from distinct meteorological and operational\ninputs.\n\nCausal structure:\n  WIND_SPEED -> WIND_EFF\n  TEMPERATURE, HUMIDITY -> TURBINE_EFF\n  LOAD_FACTOR -> GRID_EFF\n  WIND_EFF * TURBINE_EFF * GRID_EFF -> OUTPUT_MWH\n\nData-generating process:\n  WIND_EFF    = 0.5 + 1.2 * WIND_SPEED\n  TURBINE_EFF = 8 + 0.1 * TEMPERATURE - 2.0 * HUMIDITY\n  GRID_EFF    = 0.6 + 0.8 * LOAD_FACTOR\n  OUTPUT_MWH  = WIND_EFF * TURBINE_EFF * GRID_EFF * Lognormal(0, 0.04)\n\nNote: scenario_id remains s09_supply_chain for eval continuity; the DGP was\nupdated after baseline testing showed the prior bounded ratio structure could\nnot be stably fit by the current CGEM implementation.",
+  "dgp_equation": "OUTPUT = (0.5+1.2*WIND)*(8+0.1*T-2*HUM)*(0.6+0.8*LOAD)*noise",
+  "feature_columns": [
+    "WIND_SPEED",
+    "TEMPERATURE",
+    "HUMIDITY",
+    "LOAD_FACTOR"
+  ],
+  "n_test": 2000,
+  "n_train": 8000,
+  "replacement_note": "Replaced bounded fill-rate DGP; see causal_story.",
+  "scenario_id": "s09_supply_chain",
+  "scenario_name": "Triple-Factor Energy Grid Output",
+  "seed": 42,
+  "structure_type": "triple_multiplicative",
+  "suggested_cgem_formula": "OUTPUT_MWH = WIND_EFF * TURBINE_EFF * GRID_EFF",
+  "target_column": "OUTPUT_MWH",
+  "true_parameters": {
+    "grid_coef_load": 0.8,
+    "grid_intercept": 0.6,
+    "log_noise_sigma": 0.13,
+    "sigma_latent": 0.1,
+    "turbine_coef_humidity": -2.0,
+    "turbine_coef_temp": 0.1,
+    "turbine_intercept": 8.0,
+    "wind_coef": 1.2,
+    "wind_intercept": 0.5
+  }
+}

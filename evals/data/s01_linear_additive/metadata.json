@@ -1,0 +1,27 @@
+{
+  "causal_story": "A regional retail chain wants to understand daily store revenue. Each\nobservation is one store-day. Foot traffic and average basket value are\nupstream drivers; marketing promos are absent in this simplified world.\n\nCausal structure:\n  FOOT_TRAFFIC -> REVENUE\n  AVG_BASKET   -> REVENUE\n\nData-generating process:\n  REVENUE = (INTERCEPT + B1 * FOOT_TRAFFIC + B2 * AVG_BASKET) * LATENT_SHOCK + epsilon\n  LATENT_SHOCK ~ Lognormal(0, SIGMA_LATENT)   # unobserved store-day effects\n  epsilon ~ Normal(0, SIGMA_ADDITIVE)\n\nThis is the simplest CGEM baseline: an additive decomposition with no\ninteraction or multiplicative structure.",
+  "dgp_equation": "REVENUE = (50 + 2.5*FT + 1.8*AB) * latent + N(0, 35); latent unobserved",
+  "feature_columns": [
+    "FOOT_TRAFFIC",
+    "AVG_BASKET"
+  ],
+  "n_test": 2000,
+  "n_train": 8000,
+  "scenario_id": "s01_linear_additive",
+  "scenario_name": "Linear Additive Retail Revenue",
+  "seed": 42,
+  "structure_type": "additive_linear",
+  "suggested_cgem_formula": "REVENUE = BASE_EFF + LIN_TRAFFIC_EFF + LIN_BASKET_EFF",
+  "target_column": "REVENUE",
+  "true_parameters": {
+    "avg_basket_mean": 35.0,
+    "avg_basket_std": 8.0,
+    "beta_avg_basket": 1.8,
+    "beta_foot_traffic": 2.5,
+    "foot_traffic_mean": 120.0,
+    "foot_traffic_std": 25.0,
+    "intercept": 50.0,
+    "sigma_additive": 22.0,
+    "sigma_latent": 0.11
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "causal_story": "An e-commerce category exhibits constant elasticity of demand with respect\nto price, conditional on household income. On the log scale the relationship\nis linear; on the original scale it is multiplicative and convex.\n\nCausal structure:\n  log(PRICE), log(INCOME) -> LOG_INDEX -> QTY_SOLD\n\nData-generating process:\n  LOG_INDEX = ALPHA + BETA_PRICE*log(PRICE) + BETA_INCOME*log(INCOME)\n  QTY_SOLD  = exp(LOG_INDEX) * Lognormal(0, SIGMA)\n\nSuggested CGEM formulations:\n  QTY_SOLD = exp(LIN_LOG_EFF) * NOISE_EFF\n  or work on log target: LOG_QTY = LIN_LOG_EFF + LOG_NOISE_EFF\n\nTests exponential and logarithmic operators in the formula engine.",
+  "dgp_equation": "QTY = exp(8 - 1.2*log(PRICE) + 0.6*log(INCOME)) * Lognormal(0, 0.08)",
+  "feature_columns": [
+    "PRICE",
+    "INCOME"
+  ],
+  "n_test": 2000,
+  "n_train": 8000,
+  "optional_log_features": [
+    "LOG_PRICE",
+    "LOG_INCOME"
+  ],
+  "scenario_id": "s04_log_elasticity",
+  "scenario_name": "Log-Linear Price Elasticity",
+  "seed": 42,
+  "structure_type": "log_linear",
+  "suggested_cgem_formula": "QTY_SOLD = exp(LIN_LOG_EFF) * NOISE_EFF",
+  "target_column": "QTY_SOLD",
+  "true_parameters": {
+    "alpha": 8.0,
+    "beta_income": 0.6,
+    "beta_price": -1.2,
+    "income_log_mean": 10.5,
+    "income_log_std": 0.35,
+    "log_noise_sigma": 0.18,
+    "price_log_mean": 3.0,
+    "price_log_std": 0.25,
+    "sigma_latent": 0.11
+  }
+}

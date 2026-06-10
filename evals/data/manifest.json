@@ -1,0 +1,105 @@
+{
+  "scenarios": [
+    {
+      "data_dir": "data/s01_linear_additive",
+      "scenario_id": "s01_linear_additive",
+      "scenario_name": "Linear Additive Retail Revenue",
+      "structure_type": "additive_linear",
+      "suggested_cgem_formula": "REVENUE = BASE_EFF + LIN_TRAFFIC_EFF + LIN_BASKET_EFF",
+      "target_column": "REVENUE",
+      "test_rows": 2000,
+      "train_rows": 8000
+    },
+    {
+      "data_dir": "data/s02_multiplicative_segment",
+      "scenario_id": "s02_multiplicative_segment",
+      "scenario_name": "Multiplicative Segment \u00d7 Linear Driver",
+      "structure_type": "multiplicative",
+      "suggested_cgem_formula": "TGT_Z = SEGMENT_EFF * LIN_DRIVER_EFF",
+      "target_column": "TGT_Z",
+      "test_rows": 2000,
+      "train_rows": 8000
+    },
+    {
+      "data_dir": "data/s03_ratio_efficiency",
+      "scenario_id": "s03_ratio_efficiency",
+      "scenario_name": "Ratio: Throughput over Friction",
+      "structure_type": "ratio",
+      "suggested_cgem_formula": "UNITS_PRODUCED = NUM_EFF / DEN_EFF",
+      "target_column": "UNITS_PRODUCED",
+      "test_rows": 2000,
+      "train_rows": 8000
+    },
+    {
+      "data_dir": "data/s04_log_elasticity",
+      "scenario_id": "s04_log_elasticity",
+      "scenario_name": "Log-Linear Price Elasticity",
+      "structure_type": "log_linear",
+      "suggested_cgem_formula": "QTY_SOLD = exp(LIN_LOG_EFF) * NOISE_EFF",
+      "target_column": "QTY_SOLD",
+      "test_rows": 2000,
+      "train_rows": 8000
+    },
+    {
+      "data_dir": "data/s05_nested_sum_product",
+      "scenario_id": "s05_nested_sum_product",
+      "scenario_name": "Nested Sum \u00d7 Product",
+      "structure_type": "nested_sum_product",
+      "suggested_cgem_formula": "SALES = (BASE_EFF + REGION_EFF) * SEASON_EFF",
+      "target_column": "SALES",
+      "test_rows": 2000,
+      "train_rows": 8000
+    },
+    {
+      "data_dir": "data/s06_dual_categorical",
+      "scenario_id": "s06_dual_categorical",
+      "scenario_name": "Dual Categorical \u00d7 Audience",
+      "structure_type": "multi_categorical",
+      "suggested_cgem_formula": "CONVERSIONS = CHANNEL_EFF * PRODUCT_EFF * DEMAND_EFF",
+      "target_column": "CONVERSIONS",
+      "test_rows": 2000,
+      "train_rows": 8000
+    },
+    {
+      "data_dir": "data/s07_treatment_engagement",
+      "scenario_id": "s07_treatment_engagement",
+      "scenario_name": "Treatment \u00d7 Engagement",
+      "structure_type": "treatment_mediation",
+      "suggested_cgem_formula": "RETENTION_SCORE = TREATMENT_EFF * ENGAGEMENT_EFF",
+      "target_column": "RETENTION_SCORE",
+      "test_rows": 2000,
+      "train_rows": 8000
+    },
+    {
+      "data_dir": "data/s08_quadratic_growth",
+      "scenario_id": "s08_quadratic_growth",
+      "scenario_name": "Quadratic Growth Curve",
+      "structure_type": "nonlinear_misspecification",
+      "suggested_cgem_formula": "ADOPTION = BASE_EFF + LIN_WEEK_EFF",
+      "target_column": "ADOPTION",
+      "test_rows": 2000,
+      "train_rows": 8000
+    },
+    {
+      "data_dir": "data/s09_supply_chain",
+      "scenario_id": "s09_supply_chain",
+      "scenario_name": "Triple-Factor Energy Grid Output",
+      "structure_type": "triple_multiplicative",
+      "suggested_cgem_formula": "OUTPUT_MWH = WIND_EFF * TURBINE_EFF * GRID_EFF",
+      "target_column": "OUTPUT_MWH",
+      "test_rows": 2000,
+      "train_rows": 8000
+    },
+    {
+      "data_dir": "data/s10_marketing_attribution",
+      "scenario_id": "s10_marketing_attribution",
+      "scenario_name": "Marketing ROI Attribution",
+      "structure_type": "attribution_heteroskedastic",
+      "suggested_cgem_formula": "ROI = BASE_EFF * (1 + SPEND_EFF) * MARKET_EFF",
+      "target_column": "ROI",
+      "test_rows": 2000,
+      "train_rows": 8000
+    }
+  ],
+  "version": 1
+}

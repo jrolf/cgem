@@ -1,0 +1,582 @@
+
+######################################################################
+
+
+### Python class code for CGEM Library:
+
+
+######################################################################
+
+
+
+class CGEM:
+    
+    def __init__(self):
+        self.df1 = None
+        self.YVar = None
+        self.TermList = None
+        self.TrueForm = None
+        self.tparams = None
+        self.target_ival = None
+        self.epoch_logs = [] 
+
+    def load_df(self, df): # #df_name='df'):
+        self.df1 = df.copy()
+        self.train_len = len(df)
+
+    def define_form(self, formula="TGT_Z = CAT_D_EFF * LIN_REG_EFF"):
+        self.YVar     = self.get_vars(formula, side='left')[0]
+        self.TrueForm = self.reform(formula, self.YVar)
+        self.TermList = self.get_vars(formula, side='right')
+        
+        # Initializing the Maximum Learning Rate:
+        self.TermLR = {} 
+        for term in self.TermList: 
+            self.TermLR[term] = 0.1   
+        # Special Provision:
+        #self.TermLR['const'] = 0.3  
+        
+    def define_terms(self, terms_params):
+        self.tparams = dict(terms_params)
+        self.target_ival = eval(f'self.df1["{self.YVar}"].mean()')
+
+    def reform(self, eq_str1="y=m*x+b", solve_for='x'):
+        eq_str1 = eq_str1.replace(' ', '').replace('==', '=').replace('~', '=')
+        left, right = tuple(eq_str1.split('='))
+        sleft, sright = sympify(left, evaluate=False), sympify(right, evaluate=False)
+        atoms = list(sleft.atoms()) + list(sright.atoms())
+        for atom in atoms:
+            try:
+                exec(f"{atom}=Symbol('{atom}')")
+            except:
+                pass
+        eq1 = eval(f"Eq({left}, {right})")
+        
+        #---------------------------------------------------------
+        self.left, self.right = left, right
+        self.sleft, self.sright = sleft, sright
+        self.eq1 = eq1 
+        #---------------------------------------------------------
+        
+        eq2 = eval(f"Eq({solve_for}, solve(eq1, {solve_for})[0])")
+        eq_str2 = str(eq2)[3:-1].replace(' ', '').replace(',', ' = ')
+        return eq_str2
+    
+    def get_vars(self, eq_str1="y=m*x+b", side='both'):
+        eq_str1 = eq_str1.replace(' ', '').replace('==', '=').replace('~', '=')
+        left, right = tuple(eq_str1.split('='))
+        sleft, sright = sympify(left, evaluate=False), sympify(right, evaluate=False)
+
+        if side == 'both':    atoms = list(sleft.atoms()) + list(sright.atoms())
+        elif side == 'right': atoms = list(sright.atoms())
+        elif side == 'left':  atoms = list(sleft.atoms())
+
+        # Filter out non-symbol atoms and sort them
+        found_vars = sorted(str(atom) for atom in atoms if atom.is_Symbol)
+        return found_vars 
+
+    def eq2np(self, eq_str):
+        eq_conv = [['log(', 'np.log('], ['exp(', 'np.exp(']]
+        for a, b in eq_conv:
+            eq_str = eq_str.replace(a, b)
+        return eq_str
+
+    def np2eq(self, eq_str):
+        eq_conv = [['log(', 'np.log('], ['exp(', 'np.exp(']]
+        for a, b in eq_conv:
+            eq_str = eq_str.replace(b, a)
+        return eq_str
+
+    def evaluation_string(self, eq_str1="y=m*x+b", solve_for='x', dfname='df1', tvars=[]):
+        eq_str2 = self.reform(eq_str1, solve_for)
+        numpy_form = eq_str2.split('=')[1].strip()
+        numpy_form = self.eq2np(numpy_form)
+        for tvar in tvars:
+            numpy_form = numpy_form.replace(tvar, f"{dfname}['{tvar}']")
+        return numpy_form
+
+    def evaluation(self, eq_str1="y=m*x+b", solve_for='x', dfname='df1', tvars=[]):
+        es = self.evaluation_string(eq_str1, solve_for, dfname, tvars)
+        self.es = es
+        return eval(es) 
+
+    def fit(self, n_epochs=50,verbose=False):
+        # Creates the initial version of the Transient Effects DataFrame: 
+        self.initialize_tdf() # << self.TDF is created.
+
+        # Preserve the values of the Target Variable for later evaluation
+        TrueVals = self.TDF[self.YVar].values 
+
+        # Initial Evaluation of Predictions
+        #preds = self.evaluation(self.TrueForm, self.YVar, 'TDF', tvars=self.TermList)
+        #actuals = TrueVals
+        #R2 = max(round(r2_score(actuals, preds), 5), 0.00001)
+
+        for epoch_num in range(1,n_epochs+1):
+            if verbose==True and epoch_num % 1 == 0:  # Adjust this condition for controlling the print frequency
+                print(f"\n{'#' * 50}\nLearning Epoch: {epoch_num}")
+
+            # Initial Evaluation
+            yhat1 = self.evaluation(self.TrueForm, self.YVar, 'self.TDF', tvars=self.TermList + [self.YVar])
+            rmse1 = self.calc_rmse(TrueVals, yhat1)
+            rsq1  = self.calc_r2(TrueVals, yhat1)
+
+            model_log = {}
+            NewEffects = {}
+            for term in self.TermList: 
+                self.last_term = str(term) 
+                
+                if 'lr' in self.tparams[term]: 
+                    self.TermLR[term] = self.tparams[term]['lr'] 
+                
+                self.term_tdf1 = self.TDF[[self.YVar] + self.TermList].copy()
+                self.term_tdf2 = self.term_tdf1.copy()
+
+                # Old Effects
+                old_effects = self.term_tdf1[term].values
+                
+                # Implied Effects
+                implied_effects = self.evaluation(self.TrueForm, term, 'self.term_tdf1', tvars=self.TermList + [self.YVar])
+                
+                # Fit a new model
+                y = implied_effects
+                xvars = [xvar for xvar in self.tparams[term]['xvars'] if xvar!=''] 
+                if len(xvars)>0: X = self.df1[xvars].values 
+                else: X = np.ones(self.train_len) 
+                model = eval(self.tparams[term]['model'])
+                model.fit(X, y) 
+
+                # Predict new effects
+                new_effects = model.predict(X) 
+                self.new_effects = new_effects      ## DEBUG
+                self.term_tdf2[term] = new_effects
+
+                # Evaluate performance after learning new effects
+                yhat2 = self.evaluation(self.TrueForm, self.YVar, 'self.term_tdf2', tvars=self.TermList + [self.YVar])
+                rmse2 = self.calc_rmse(TrueVals, yhat2) 
+                rsq2 = self.calc_r2(TrueVals, yhat2)
+
+                # Update effects
+                LRate = self.TermLR[term]
+                deltas = new_effects - old_effects
+                learned_effects = old_effects + (LRate * deltas)
+                NewEffects[term] = learned_effects
+
+                model_log[term] = {
+                    'm_str':self.tparams[term]['model'], 
+                    'xvars':self.tparams[term]['xvars'],
+                    'model':model, 
+                    'LRate':LRate, 
+                    'rmse1':rmse1,
+                    'rmse2':rmse2,
+                    'rsq1' :rsq1 ,
+                    'rsq2' :rsq2 ,
+                }
+
+            # Update TDF with new effects
+            for term in self.TermList:
+                self.TDF[term] = NewEffects[term]
+
+            # Final evaluation for this iteration
+            yhat2 = self.evaluation(self.TrueForm, self.YVar, 'self.TDF', tvars=self.TermList + [self.YVar])
+            rmse2 = self.calc_rmse(TrueVals, yhat2) 
+            rsq2  = self.calc_r2(TrueVals, yhat2)
+
+            elog = {
+                'epoch' : epoch_num,
+                'models': model_log,  
+            }
+            self.epoch_logs.append(elog) 
+
+            if verbose==True and epoch_num % 1 == 0:  # Adjust this condition for controlling the print frequency
+                print(f"{'-' * 50}\nRMSE 1: {rmse1}\nRMSE 2: {rmse2}\nDELTA: {rmse2 - rmse1}")
+                print(f"RSQ 1: {rsq1}\nRSQ 2: {rsq2}\nDELTA: {rsq2 - rsq1}\n{'-' * 50}")
+
+        print('CGEM model fitting complete. ('+str(epoch_num)+' epochs)')  
+    
+    def predict(self, X):
+        """
+        Predict using the CGEM model.
+
+        Parameters:
+        X (pandas.DataFrame): Input features for making predictions.
+
+        Returns:
+        numpy.ndarray: Predicted values.
+        """
+        # Create a DataFrame for storing the predictions:
+        self.PDF = X.copy() 
+        self.last_log = self.epoch_logs[-1]
+        self.pred_len = len(X) 
+        
+        NewEffects = {}
+        # Apply the learned effects to the prediction DataFrame
+        for term in self.TermList:
+            if term == self.YVar: continue  # or term == 'const': continue            
+            # Load the last available effects model for the given term: 
+            self.last_model = deepcopy(self.last_log['models'][term]['model'])
+            
+            if "ScalarTerm" in str(self.last_model):
+                self.PDF[term] = self.last_model.scalar 
+                continue 
+
+            # Predict new effects
+            #----------------------------------------------------------
+            xvars = [xvar for xvar in self.tparams[term]['xvars'] if xvar!=''] 
+            if len(xvars)>0: self.X2 = X[xvars].values 
+            else: self.X2 = np.array([np.ones(self.pred_len)]) 
+            
+            #self.X2 = X[self.tparams[term]['xvars']].values
+            #----------------------------------------------------------
+            pred_effects = self.last_model.predict(self.X2)
+            self.pred_effects = pred_effects
+            self.PDF[term] = pred_effects
+            
+        yhat2 = self.evaluation(
+            self.TrueForm,
+            self.YVar,
+            'self.PDF',
+            tvars=self.TermList+[self.YVar]
+        )
+        return yhat2
+    
+    
+    def initialize_tdf(self):
+        """
+        Initialize the Transient DataFrame (TDF) that holds all the currently learned effect values.
+        """
+        self.RDF = pd.DataFrame()
+        self.RDF[self.YVar] = self.df1[self.YVar].values
+
+        for term in self.TermList:
+            if term==self.YVar: continue
+            
+            form2 = str(self.TrueForm)
+            for term2 in self.TermList:
+                if term2 == term or term2 == self.YVar: continue
+                null_val = self.tparams[term2]['ival']
+                form2 = form2.replace(term2, str(null_val))
+
+            self.last_term = term 
+            self.form2 = form2
+            
+            self.form3 = self.reform(form2, term)
+            self.form3 = self.eq2np(self.form3).replace(term, 'term_vals')
+
+            yvar_vals = f"self.df1['{self.YVar}'].values"
+            self.form3 = self.form3.replace(self.YVar, yvar_vals) 
+            expr = self.form3.split(' = ')[1]
+
+            #exec(self.form3) 
+            term_vals = eval(expr) 
+            term_vals = list(term_vals)
+            for _ in range(5): shuffle(term_vals)
+            self.RDF[term] = term_vals
+
+            # Special Provision
+            if term == 'const': self.RDF[term] = 1.0
+            else: self.RDF[term] = self.tparams[term]['ival']
+
+        if 'const' in self.TermList: self.RDF['const'] = self.RDF['const'].mean()
+
+        self.TDF = self.RDF.copy() 
+        #print('Done Initializing Effects.') 
+
+
+    def calc_r2(self,actual, predictions):
+        """
+        Calculate the R-squared value between actual and predicted values.
+
+        Parameters:
+        actual (numpy array): The actual values.
+        predictions (numpy array): The predicted values.
+
+        Returns:
+        float: The R-squared value.
+        """
+        # Calculate the mean of actual values
+        mean_actual = np.mean(actual)
+
+        # Calculate the total sum of squares (SST)
+        sst = np.sum(np.square(np.subtract(actual, mean_actual)))
+
+        # Calculate the residual sum of squares (SSR)
+        ssr = np.sum(np.square(np.subtract(actual, predictions)))
+
+        # Calculate R-squared
+        r_squared = 1 - (ssr / sst)
+        return r_squared
+
+    def calc_rmse(self,actual, predictions):
+        """
+        Calculate the Root Mean Square Error (RMSE) between actual and predicted values.
+
+        Parameters:
+        actual (numpy array): The actual values.
+        predictions (numpy array): The predicted values.
+
+        Returns:
+        float: The RMSE value.
+        """
+        # Calculate the square of differences
+        differences = np.subtract(actual, predictions)
+        squared_differences = np.square(differences)
+
+        # Calculate the mean of squared differences
+        mean_squared_differences = np.mean(squared_differences)
+
+        # Calculate the square root of the mean squared differences (RMSE)
+        rmse = np.sqrt(mean_squared_differences)
+        return rmse
+
+
+
+def norm_flat(X):
+    x_type = str(type(X)) 
+    if ('DataFrame' in x_type) or ('Series' in x_type):
+        X = X.values 
+    return np.array(X).flatten() 
+
+
+#-----------------------------------------------------------
+
+
+class DirectVar:
+    
+    def __init__(self):
+        pass
+    
+    def fit(self,X=[],y=[]): 
+        pass
+    
+    def predict(self,X=[]):
+        return norm_flat(X) 
+
+
+class ScalarTerm:
+    
+    def __init__(self):
+        pass
+
+    def fit(self,X=[],y=[]): 
+        # Only "y" is required here.
+        # X should be initialized to ensure len(X)=0
+        self.scalar = np.array(y).mean() 
+
+    def predict(self,X=[]):  
+        # We "predict" a single number for every row of X
+        return self.scalar * np.ones(len(X))  
+    
+
+######################################################################
+
+### EXECUTION CODE:
+
+from cgem import * 
+
+LEN = 10000
+a = np.random.normal(0,2,LEN)
+b = np.random.normal(0,1,LEN) 
+e = np.random.normal(0,0.5,LEN)
+y = (4*a) + (5*b) + (1) + e
+
+df = pd.DataFrame()
+df['A'] = a
+df['B'] = b
+df['Y'] = y
+
+#---------------------------------------------------------
+
+is_train = (np.random.uniform(0,1,len(df))) <= 0.5
+is_test  = ~is_train
+
+DF1 = df[is_train].copy() 
+DF2 = df[is_test ].copy()  
+
+#---------------------------------------------------------
+
+### DEFINE THE MASTER EFFECTS FORMULA: 
+Formula = "Y = const + (slope1 * A_VAR) + (slope2 * B_VAR)"
+
+### DEFINE THE TERM MODEL PARAMETERS:
+tparams = {
+    'const': {
+        'model': "ScalarTerm()",  # Ordinary Least Squares Model
+        'xvars': [''],                       # Independent variables for this effect
+        'ival' : 0,                           # Initial value
+        'lr'   : 0.3,
+    },
+    'slope1': {
+        'model': "ScalarTerm()",  # Ordinary Least Squares Model
+        'xvars': [''],                       # Independent variables for this effect
+        'ival' : 1,                           # Initial value
+        'lr'   : 0.3,
+    },
+    'slope2': {
+        'model': "ScalarTerm()",  # Ordinary Least Squares Model
+        'xvars': [''],                       # Independent variables for this effect
+        'ival' : 1,                           # Initial value
+        'lr'   : 0.3,
+    },
+    'A_VAR': {
+        'model': "DirectVar()",  # Ordinary Least Squares Model
+        'xvars': ['A'],                       # Independent variables for this effect
+        'ival' : 0,                           # Initial value
+        'lr'   : 0.1,
+    },
+    'B_VAR': {
+        'model': "DirectVar()",  # Ordinary Least Squares Model
+        'xvars': ['B'],                       # Independent variables for this effect
+        'ival' : 0,                           # Initial value
+        'lr'   : 0.1,
+    },
+}  
+
+model = CGEM() 
+model.load_df(DF1)  
+model.define_form(Formula) 
+model.define_terms(tparams)  
+model.fit(25,verbose=True); 
+
+
+######################################################################
+
+### ERROR TRACEBACK PRODUCED BY THE LAST SEGMENT OF CODE:
+
+---------------------------------------------------------------------------
+IndexError                                Traceback (most recent call last)
+<ipython-input-313-0b4b233e2f4f> in <module>
+      3 model.define_form(Formula)
+      4 model.define_terms(tparams)
+----> 5 model.fit(25,verbose=True);
+
+<ipython-input-288-ff458cc080e0> in fit(self, n_epochs, verbose)
+     92     def fit(self, n_epochs=50,verbose=False):
+     93         # Creates the initial version of the Transient Effects DataFrame:
+---> 94         self.initialize_tdf() # << self.TDF is created.
+     95 
+     96         # Preserve the values of the Target Variable for later evaluation
+
+<ipython-input-288-ff458cc080e0> in initialize_tdf(self)
+    250             self.form2 = form2
+    251 
+--> 252             self.form3 = self.reform(form2, term)
+    253             self.form3 = self.eq2np(self.form3).replace(term, 'term_vals')
+    254 
+
+<ipython-input-288-ff458cc080e0> in reform(self, eq_str1, solve_for)
+     48         #---------------------------------------------------------
+     49 
+---> 50         eq2 = eval(f"Eq({solve_for}, solve(eq1, {solve_for})[0])")
+     51         eq_str2 = str(eq2)[3:-1].replace(' ', '').replace(',', ' = ')
+     52         return eq_str2
+
+<string> in <module>
+
+IndexError: list index out of range
+
+
+
+
+######################################################################
+
+### INSTRUCTION:
+
+INSTRUCTION = '''
+
+
+Please take this segment of python code and determine for me why an error is being generated, and then give me a list of creative things I can do to fix my code or to fix the underlying library. I am looking for deep and creative solutions - Unless a simple solution is available.
+
+
+The last segment of the file for your context:
+
+## DEFINE THE MASTER EFFECTS FORMULA: 
+Formula = "Y = const + LIN_REG_A + LIN_REG_B"
+Formula = "Y = const + (slope1 * A_VAR) + (slope2 * B_VAR)"
+
+### DEFINE THE TERM MODEL PARAMETERS:
+tparams = {
+    'const': {
+        'model': "ScalarTerm()",  # Ordinary Least Squares Model
+        'xvars': [''],                       # Independent variables for this effect
+        'ival' : 0,                           # Initial value
+        'lr'   : 0.3,
+    },
+    'slope1': {
+        'model': "ScalarTerm()",  # Ordinary Least Squares Model
+        'xvars': [''],                       # Independent variables for this effect
+        'ival' : 1,                           # Initial value
+        'lr'   : 0.3,
+    },
+    'slope2': {
+        'model': "ScalarTerm()",  # Ordinary Least Squares Model
+        'xvars': [''],                       # Independent variables for this effect
+        'ival' : 1,                           # Initial value
+        'lr'   : 0.3,
+    },
+    'A_VAR': {
+        'model': "DirectVar()",  # Ordinary Least Squares Model
+        'xvars': ['A'],                       # Independent variables for this effect
+        'ival' : 0,                           # Initial value
+        'lr'   : 0.1,
+    },
+    'B_VAR': {
+        'model': "DirectVar()",  # Ordinary Least Squares Model
+        'xvars': ['B'],                       # Independent variables for this effect
+        'ival' : 0,                           # Initial value
+        'lr'   : 0.1,
+    },
+}  
+
+model = CGEM() 
+model.load_df(DF1)  
+model.define_form(Formula) 
+model.define_terms(tparams)  
+model.fit(25,verbose=True); 
+
+
+### ERROR TRACEBACK PRODUCED BY THE LAST SEGMENT OF CODE:
+
+---------------------------------------------------------------------------
+IndexError                                Traceback (most recent call last)
+<ipython-input-313-0b4b233e2f4f> in <module>
+      3 model.define_form(Formula)
+      4 model.define_terms(tparams)
+----> 5 model.fit(25,verbose=True);
+
+<ipython-input-288-ff458cc080e0> in fit(self, n_epochs, verbose)
+     92     def fit(self, n_epochs=50,verbose=False):
+     93         # Creates the initial version of the Transient Effects DataFrame:
+---> 94         self.initialize_tdf() # << self.TDF is created.
+     95 
+     96         # Preserve the values of the Target Variable for later evaluation
+
+<ipython-input-288-ff458cc080e0> in initialize_tdf(self)
+    250             self.form2 = form2
+    251 
+--> 252             self.form3 = self.reform(form2, term)
+    253             self.form3 = self.eq2np(self.form3).replace(term, 'term_vals')
+    254 
+
+<ipython-input-288-ff458cc080e0> in reform(self, eq_str1, solve_for)
+     48         #---------------------------------------------------------
+     49 
+---> 50         eq2 = eval(f"Eq({solve_for}, solve(eq1, {solve_for})[0])")
+     51         eq_str2 = str(eq2)[3:-1].replace(' ', '').replace(',', ' = ')
+     52         return eq_str2
+
+<string> in <module>
+
+IndexError: list index out of range
+
+
+'''
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,191 @@
+
+Performant DataFrame Ops.
+
+###########################################################################
+
+
+
+# customer purchases (cp)
+cp = t.groupby(["customer_id", "article_id"])[["article_id"]].count()
+cp.columns = ["purchase_count"]
+cp = cp.reset_index()
+cp = cp.sort_values(["customer_id", "purchase_count"], ascending=False)
+cp = cp.groupby("customer_id").head(10)
+cp = cp.groupby("customer_id")["article_id"].agg(list)
+
+# popular purchases (pp)
+pp = list(t['article_id'].value_counts().index[:12])
+
+# submission (sub)
+sub["prediction"] = sub["customer_id"].map(cp)
+sub["prediction"] = sub["prediction"].apply(lambda x: x if isinstance(x, list) else [])
+sub["prediction"] = sub["prediction"].apply(lambda x: x[:12] + pp[:12-len(x)])
+sub["prediction"] = sub["prediction"].apply(lambda x: " ".join(x))
+
+#sub.to_csv('simpler_submission.csv', index=False)
+print('Done!')
+
+
+###########################################################################
+
+
+
+cp = cp.sort_values(["customer_id", "purchase_count"], ascending=False)
+cp = cp.groupby("customer_id").head(10)
+cp = cp.groupby("customer_id")["article_id"].agg(list)
+
+t0 = pd.read_csv(fp+ t_file, dtype={'article_id': str})
+
+# customer purchases (cp)
+cp = t1.groupby(["customer_id", "article_id"])[["article_id"]].count()
+cp.columns = ["purchase_count"]
+cp = cp.reset_index()
+
+
+###########################################################################
+
+
+# A KEY THING TO NOTE ABOUT THIS AGGREGATION IS THAT
+# WE ARE ONLY AGGREGATING THE TOP OF THE TOP MOST POPULAR
+# FOR ALL CUSTOMERS. WE ARE NOT TAKING THE MOST POPULAR
+# OR THE MOST FREQUENT OF ALL THE ITEMS. THIS IS NUANCE.
+
+# popular purchases (pp)
+pp2 = list(t2['article_id'].value_counts().index[:12])
+
+
+# submission (sub)
+sub["prediction"] = sub["customer_id"].map(cp)
+sub["prediction"] = sub["prediction"].apply(lambda x: x if isinstance(x, list) else [])
+
+#--- This is what we will change to ensure accounting of customer segments. ---#
+sub["prediction"] = sub["prediction"].apply(lambda x: x[:12] + pp2[:12-len(x)])      
+sub["prediction"] = sub["prediction"].apply(lambda x: " ".join(x))
+
+Example = sub.copy() 
+
+print(len(sub))
+print('Done!') 
+
+###########################################################################
+
+
+CDF['club_member_status'] = CDF['club_member_status'].fillna('NONE') 
+CDF['fashion_news_frequency'] = CDF['fashion_news_frequency'].fillna('NONE') 
+
+for col in ['age','FN','Active']:
+    CDF[col] = CDF[col].fillna(0) 
+    CDF[col] = CDF[col].values.astype(int)  
+    
+CDF['AGE'] = CDF['age'].values.astype(int) 
+CDF['AGE2'] = CalcAge2(CDF['AGE']) 
+CDF = CDF[['customer_id','AGE2']].copy() 
+
+# Create a frequency value to augment sorting of items for customers:
+tdf = t2.groupby('article_id').agg({'COUNT':'sum'}).reset_index() 
+tdf = tdf.sort_values('COUNT',ascending=False) 
+tdf['ART_VAL'] = np.array([a for a in range(1,len(tdf)+1)])[::-1] 
+art_freqs = tdf.copy() 
+del art_freqs['COUNT'] 
+art2artval = {art:val for art,val in zip(art_freqs['article_id'],art_freqs['ART_VAL'])} 
+
+
+###########################################################################
+
+
+### DETERMINE A CUSTOMER'S SEGMENT ###
+
+# Create a frequency value to augment sorting of segments for customers:
+tdf = t1.groupby('SEG').agg({'COUNT':'sum'}).reset_index() 
+tdf = tdf.sort_values('COUNT',ascending=False) 
+tdf['SEG_VAL'] = np.array([a for a in range(1,len(tdf)+1)])[::-1] 
+seg_freqs = tdf.copy() 
+del seg_freqs['COUNT'] 
+seg2segval = {seg:val for seg,val in zip(seg_freqs['SEG'],seg_freqs['SEG_VAL'])} 
+#--------
+tdf = t1.groupby(['customer_id','SEG']).agg({'COUNT':'sum'}).reset_index() 
+tdf['SEG_VAL'] = tdf['SEG'].map(seg2segval) 
+#--------
+tdf = tdf.sort_values(['customer_id','COUNT','SEG_VAL'],ascending=False)  
+CustSegsDF = tdf.groupby('customer_id').agg({'SEG':'first'}).reset_index() 
+CustSegsDF = CustSegsDF.sort_values(['customer_id'],ascending=False)
+#--------
+print('Done') 
+
+
+
+###########################################################################
+
+
+
+
+
+Opportunities = '''
+
+() in calculation of default items, work to account for 
+    age level effects
+    departments / sections of previous purchases
+    DONE
+    
+() in calculation of personal items, prioritize items that 
+    have a higher count for the customer (existing) and
+    have a higher frequency globally.
+    OR have higher frequency for the customer segment
+    DONE
+    
+() Enlarge the t1 feature space to account for customer
+    purchase history more comprehensively.
+    Assign segments to customers based on this data.
+    DONE
+    
+() Re-calculate the expected purchase frequencies per customer 
+    segment based on the t2 week purchase frequencies.
+    DONE
+    
+#########################################
+
+
+() Create new customer features, including from the purchase 
+    history: Sales Channel ID
+    
+() Optimize the rules behind how many previous purchases should be 
+    utilized and/or allowed in the final prediction.
+
+() Fit a dynamically-weighted customer association model 
+    using genetic algorithms, to calculate optimal customer segments
+    
+() Carefully calculate the expected week-over-week trend of how 
+    certain items are going in and out of stock in order to estimate
+    the relative frequency of the hidden week relative to the last seen.
+
+'''
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

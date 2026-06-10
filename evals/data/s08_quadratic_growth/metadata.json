@@ -1,0 +1,25 @@
+{
+  "causal_story": "A product adoption metric follows a convex growth curve over weeks since\nlaunch, with diminishing acceleration. The true data-generating process is\nquadratic in time; a misspecified linear CGEM model should plateau in\npredictive performance, making this a useful regression-test for model\nimprovements (splines, polynomial terms).\n\nCausal structure:\n  WEEKS_SINCE_LAUNCH -> ADOPTION_METRIC (quadratic)\n\nData-generating process:\n  ADOPTION = 10 + 0.5*WEEK + 0.02*WEEK^2 + Normal(0, 2)\n\nSuggested CGEM (misspecified baseline):\n  ADOPTION = BASE_EFF + LIN_WEEK_EFF\n\nSuggested CGEM (better specified, when PolyFit term exists):\n  ADOPTION = BASE_EFF + POLY_WEEK_EFF",
+  "dgp_equation": "ADOPTION = 10 + 0.5*WEEK + 0.02*WEEK^2 + N(0, 2)",
+  "feature_columns": [
+    "WEEKS_SINCE_LAUNCH"
+  ],
+  "n_test": 2000,
+  "n_train": 8000,
+  "scenario_id": "s08_quadratic_growth",
+  "scenario_name": "Quadratic Growth Curve",
+  "seed": 42,
+  "structure_type": "nonlinear_misspecification",
+  "suggested_cgem_formula": "ADOPTION = BASE_EFF + LIN_WEEK_EFF",
+  "suggested_cgem_formula_alt": "ADOPTION = BASE_EFF + POLY_WEEK_EFF",
+  "target_column": "ADOPTION",
+  "true_parameters": {
+    "intercept": 10.0,
+    "linear_coef": 0.5,
+    "quadratic_coef": 0.02,
+    "sigma": 7.0,
+    "sigma_latent": 0.08,
+    "week_max": 52,
+    "week_min": 1
+  }
+}

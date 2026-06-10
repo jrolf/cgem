@@ -1,0 +1,42 @@
+{
+  "causal_story": "A digital marketing platform measures conversions as a function of audience\nsize, moderated independently by acquisition channel and promoted product.\nChannel and product interact multiplicatively \u2014 some products convert better\non certain channels.\n\nCausal structure:\n  AUDIENCE_SIZE -> DEMAND_INDEX\n  CHANNEL -> CHANNEL_EFF\n  PRODUCT -> PRODUCT_EFF\n  DEMAND_INDEX * CHANNEL_EFF * PRODUCT_EFF -> CONVERSIONS\n\nData-generating process:\n  DEMAND_INDEX = 10 + 0.5 * AUDIENCE_SIZE\n  CONVERSIONS = DEMAND_INDEX * channel(CH) * product(PROD) * Lognormal(0, 0.06)",
+  "dgp_equation": "CONV = (10 + 0.5*AUDIENCE) * channel(CH) * product(PROD) * noise",
+  "feature_columns": [
+    "AUDIENCE_SIZE",
+    "CHANNEL",
+    "PRODUCT"
+  ],
+  "n_test": 2000,
+  "n_train": 8000,
+  "scenario_id": "s06_dual_categorical",
+  "scenario_name": "Dual Categorical \u00d7 Audience",
+  "seed": 42,
+  "structure_type": "multi_categorical",
+  "suggested_cgem_formula": "CONVERSIONS = CHANNEL_EFF * PRODUCT_EFF * DEMAND_EFF",
+  "target_column": "CONVERSIONS",
+  "true_parameters": {
+    "audience_mean": 50.0,
+    "audience_std": 20.0,
+    "channel_effects": {
+      "affiliate": 1.5,
+      "display": 1.275,
+      "email": 1.05,
+      "search": 0.6,
+      "social": 0.825
+    },
+    "channel_high": 1.5,
+    "channel_low": 0.6,
+    "demand_coef_audience": 0.5,
+    "demand_intercept": 10.0,
+    "log_noise_sigma": 0.16,
+    "product_effects": {
+      "alpha": 0.7,
+      "beta": 0.9333,
+      "delta": 1.4,
+      "gamma": 1.1667
+    },
+    "product_high": 1.4,
+    "product_low": 0.7,
+    "sigma_latent": 0.1
+  }
+}

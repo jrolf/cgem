@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cgem"
+version = "0.2.1"
+description = "CGEM: Collaborative Generalized Effects Modeling"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "James A. Rolfsen", email = "james.rolfsen@think.dev" }]
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.21",
+    "pandas>=1.3",
+    "scipy>=1.7",
+    "scikit-learn>=1.0",
+    "sympy>=1.9",
+    "requests>=2.25",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+ml = ["xgboost>=1.5"]
+gam = ["pygam>=0.8"]
+ta = ["pandas-ta"]
+full = ["xgboost>=1.5", "pygam>=0.8", "statsmodels>=0.13", "pandas-ta"]
+viz = ["matplotlib>=3.5"]
+dev = ["pytest>=7", "pytest-cov>=4", "matplotlib>=3.5"]
+
+[project.urls]
+Homepage = "https://github.com/jrolf/cgem"
+Repository = "https://github.com/jrolf/cgem"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["cgem*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

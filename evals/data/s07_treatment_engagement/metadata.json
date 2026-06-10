@@ -1,0 +1,31 @@
+{
+  "causal_story": "A SaaS company runs an A/B test on onboarding flow (CONTROL vs TREATMENT).\nRetention depends on both the experimental arm and post-onboarding engagement\n(session minutes, feature adoption). Engagement is a behavioral mediator that\namplifies or dampens the treatment effect.\n\nCausal structure:\n  EXPERIMENT_ARM -> TREATMENT_MULTIPLIER\n  SESSION_MINS, FEATURE_COUNT -> ENGAGEMENT_INDEX\n  TREATMENT_MULTIPLIER * ENGAGEMENT_INDEX -> RETENTION_SCORE\n\nData-generating process:\n  TREATMENT_MULT = 1.0 if CONTROL else 1.25\n  ENGAGEMENT = 5 + 0.08*SESSION_MINS + 0.9*FEATURE_COUNT\n  RETENTION = TREATMENT_MULT * ENGAGEMENT * Normal(1.0, 0.04)\n\nThis resembles a simplified mediation structure without explicitly modeling\nthe mediator as a separate outcome equation.",
+  "dgp_equation": "RETENTION = treatment(ARM) * (5 + 0.08*SESSION + 0.9*FEATURES) * noise",
+  "feature_columns": [
+    "EXPERIMENT_ARM",
+    "SESSION_MINS",
+    "FEATURE_COUNT"
+  ],
+  "n_test": 2000,
+  "n_train": 8000,
+  "scenario_id": "s07_treatment_engagement",
+  "scenario_name": "Treatment \u00d7 Engagement",
+  "seed": 42,
+  "structure_type": "treatment_mediation",
+  "suggested_cgem_formula": "RETENTION_SCORE = TREATMENT_EFF * ENGAGEMENT_EFF",
+  "target_column": "RETENTION_SCORE",
+  "true_parameters": {
+    "control_multiplier": 1.0,
+    "engagement_coef_features": 0.9,
+    "engagement_coef_session": 0.08,
+    "engagement_intercept": 5.0,
+    "features_mean": 3.0,
+    "features_std": 1.5,
+    "relative_noise_scale": 0.12,
+    "session_mean": 45.0,
+    "session_std": 15.0,
+    "sigma_latent": 0.08,
+    "treatment_multiplier": 1.25,
+    "treatment_probability": 0.5
+  }
+}

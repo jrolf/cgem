@@ -37,10 +37,19 @@ CGEM operates using an iterative algorithm, which involves defining a model, inc
 
 #### Installation
 
-To install the CGEM library:
+To install the CGEM library (v0.2.0+):
 
 ```bash
 pip install --upgrade cgem
+# optional ML terms: pip install "cgem[ml]"
+```
+
+**Development install with tests:**
+
+```bash
+pip install -e ".[dev]"
+pytest tests/ -m "not integration"
+python evals/run_benchmark.py --report-id local
 ```
 
 To verify the installation:

@@ -1,0 +1,28 @@
+{
+  "causal_story": "A factory's daily output depends on productive inputs (labor hours and\ncapital utilization) divided by operational friction (defect load and\ndowntime). Higher friction reduces realized output for the same inputs.\n\nCausal structure:\n  LABOR_HRS, CAPITAL_UTIL -> NUMERATOR\n  DEFECT_RATE, DOWNTIME_HRS -> DENOMINATOR\n  NUMERATOR / DENOMINATOR -> UNITS_PRODUCED\n\nData-generating process:\n  NUMERATOR   = 2.0*LABOR_HRS + 1.5*CAPITAL_UTIL + 10\n  DENOMINATOR = 1 + 0.8*DEFECT_RATE + 0.15*DOWNTIME_HRS\n  UNITS_PRODUCED = (NUMERATOR / DENOMINATOR) * Lognormal(0, 0.05)\n\nTests CGEM's ability to learn a division-composed structural equation.",
+  "dgp_equation": "UNITS = (2*LABOR + 1.5*CAPITAL + 10) / (1 + 0.8*DEFECT + 0.15*DOWNTIME) * noise",
+  "feature_columns": [
+    "LABOR_HRS",
+    "CAPITAL_UTIL",
+    "DEFECT_RATE",
+    "DOWNTIME_HRS"
+  ],
+  "n_test": 2000,
+  "n_train": 8000,
+  "scenario_id": "s03_ratio_efficiency",
+  "scenario_name": "Ratio: Throughput over Friction",
+  "seed": 42,
+  "structure_type": "ratio",
+  "suggested_cgem_formula": "UNITS_PRODUCED = NUM_EFF / DEN_EFF",
+  "target_column": "UNITS_PRODUCED",
+  "true_parameters": {
+    "den_coef_defect": 0.8,
+    "den_coef_downtime": 0.15,
+    "den_intercept": 1.0,
+    "log_noise_sigma": 0.14,
+    "num_coef_capital": 1.5,
+    "num_coef_labor": 2.0,
+    "num_intercept": 10.0,
+    "sigma_latent": 0.09
+  }
+}

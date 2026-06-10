@@ -1,0 +1,35 @@
+{
+  "causal_story": "A growth team attributes campaign ROI to baseline brand equity, diminishing-\nreturns ad spend, and macro market conditions. Spend affects ROI through a\nconcave log response; market regime shifts the ceiling.\n\nCausal structure:\n  BRAND_EQUITY (latent, proxied by ORGANIC_TRAFFIC) -> BASE_ROI\n  AD_SPEND -> SPEND_RESPONSE\n  MARKET_REGIME -> MARKET_EFF\n  BASE * (1 + SPEND_RESPONSE) * MARKET -> ROI\n\nData-generating process:\n  BASE_ROI = 0.8 + 0.0003 * ORGANIC_TRAFFIC\n  SPEND_RESPONSE = 0.35 * log(1 + AD_SPEND)\n  MARKET_EFF = market(MARKET_REGIME) in {0.75, 1.0, 1.15}\n  ROI = BASE_ROI * (1 + SPEND_RESPONSE) * MARKET_EFF * heteroskedastic_noise\n\nNoise variance scales with MARKET_EFF to create heteroskedasticity.",
+  "dgp_equation": "ROI = (0.8+0.0003*ORG)*(1+0.35*log(1+SPEND))*market(REGIME)*noise",
+  "feature_columns": [
+    "ORGANIC_TRAFFIC",
+    "AD_SPEND",
+    "MARKET_REGIME"
+  ],
+  "n_test": 2000,
+  "n_train": 8000,
+  "scenario_id": "s10_marketing_attribution",
+  "scenario_name": "Marketing ROI Attribution",
+  "seed": 42,
+  "structure_type": "attribution_heteroskedastic",
+  "suggested_cgem_formula": "ROI = BASE_EFF * (1 + SPEND_EFF) * MARKET_EFF",
+  "target_column": "ROI",
+  "true_parameters": {
+    "base_coef_organic": 0.0003,
+    "base_intercept": 0.8,
+    "hetero_base_sigma": 0.1,
+    "market_effects": {
+      "expansion": 1.15,
+      "recession": 0.75,
+      "stable": 0.95
+    },
+    "market_high": 1.15,
+    "market_low": 0.75,
+    "organic_mean": 2000.0,
+    "organic_std": 400.0,
+    "sigma_latent": 0.08,
+    "spend_coef": 0.35,
+    "spend_mean": 5000.0,
+    "spend_std": 2000.0
+  }
+}

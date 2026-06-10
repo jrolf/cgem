@@ -1,0 +1,131 @@
+
+CGEM: Collaborative Generalized Effects Modeling
+
+Exploring Potential Features:
+
+Fairness: A library that integrates fairness metrics, bias detection, and bias correction methods into the machine learning pipeline.
+
+Interpretability / Explainability
+
+Partial Derrivatives
+
+Statistical Significance
+
+Non-linear Relationsips
+
+Non-Additive Relationships
+
+Interaction Relationships
+
+Genetic Algo Optimization ??
+
+Meta-Learning
+
+	Bagging,
+
+	Boosting, 
+
+	Drop-out
+
+	Regularization
+
+Simulation? What-if?
+Portfolio Allocation?
+Complex System Optimization ...
+
+Statsig
+Confidence Intervals
+Error Prediction Modeling
+
+Parameter Convergence
+Epoch Tracking ...
+
+Effect analysis
+Marginal effects
+
+Anomaly Detection
+Instance Explanation ...
+
+Intelligent Learning Rate Planning / Calculation
+
+Regression
+Classification
+Probability Estimation
+
+t-scores of parameters
+Z-Scores of instances
+
+Feature Engineering??
+
+Data Augmentation for Regularization of the Model
+
+Fine-Tuning /  Transfer Learning for a different objective.
+
+Optimization: 
+	Stochastic Gradient Decent ... 
+	Genetic Learning
+
+Meta-Feature Engineering ??
+Drop-out??
+Early Stopping 
+Ensemble
+	Bagging
+	Boosting
+	Stacking
+	Voting
+Adaptive Learning Rate
+Reciprocal Learning
+
+Noise Injection
+Data Perturbation
+
+?????
+Weight Decay?
+Gradient Clipping?
+Pruning?
+Label Smoothing?
+DropConnect?
+Group Lasso??
+Max-Norm Constraints?
+
+Auto Cross Validation ???
+
+Observation Weights ?
+
+Parallelization of Training ???
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
